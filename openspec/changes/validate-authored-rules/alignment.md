@@ -15,8 +15,8 @@
   - Record full commit IDs and inspect the actual patches.
   - Checking out a pre-fix commit with an empty review diff is not a test.
 
-- **[Removed applicability](design.md#compare-two-historical-versions-against-one-baseline)** *(new, agent decision)*:
-  accept a corrected not-applicable verdict only with evidence that the correction removed applicability.
+- **[Rule no longer applies](design.md#compare-two-historical-versions-against-one-baseline)** *(new, agent decision)*:
+  accept a not-applicable verdict for the corrected version only with evidence that the correction made the rule no longer apply.
   - A generic not-applicable answer is not evidence that the rule works.
 
 ### 2. Keep reviews independent and state disposable
