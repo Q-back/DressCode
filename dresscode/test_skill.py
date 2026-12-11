@@ -468,6 +468,86 @@ def test_skill_rule_example_can_be_created_and_reviewed(
     assert runner.invoke(app, ["check"]).exit_code == 1
 
 
+def historical_validation_section() -> str:
+    exported = runner.invoke(app, ["--skill"])
+    assert exported.exit_code == 0, exported.output
+    _, heading, section = exported.stdout.partition(
+        "\n### Validate a rule against history\n"
+    )
+    assert heading, "The exported skill is missing its historical validation procedure"
+    return section.split("\n## ", 1)[0]
+
+
+def test_historical_validation_export_requires_blind_report_only_controls() -> None:
+    guidance = " ".join(historical_validation_section().split())
+
+    assert "Historical validation is optional" in guidance
+    assert "**unvalidated** unless both historical controls pass" in guidance
+    assert "two fresh reviewers, one per case" in guidance
+    assert "Both controls must pass" in guidance
+    assert "evidence must identify the target mistake" in guidance
+    assert "not applicable with evidence that the correction removed" in guidance
+    assert "in the validation report, not in DressCode review state" in guidance
+    assert "Do not invoke the DressCode CLI during validation" in guidance
+    assert "cannot find or access a usable historical pair and baseline" in guidance
+    assert "ask the user for suitable refs or how to proceed" in guidance
+
+
+def test_historical_validation_recipe_compares_commits_without_moving_head(
+    git_repo: Path,
+) -> None:
+    # This exercises Git mechanics, not a reviewer's ability to detect a mistake.
+    source = git_repo / "test-setup.txt"
+    source.write_text("builders available\n")
+    commit_all(git_repo, "Establish review baseline")
+    git(git_repo, "tag", "review-base")
+    source.write_text("hand-rolled setup\n")
+    (git_repo / "out-of-scope.txt").write_text("not review input\n")
+    commit_all(git_repo, "Add independent setup")
+    source.write_text("shared builder setup\n")
+    commit_all(git_repo, "Reuse shared setup")
+    source.write_text("later setup\n")
+    commit_all(git_repo, "Make a later change")
+    source.write_text("unsaved setup\n")
+    head = git(git_repo, "rev-parse", "HEAD")
+    branch = git(git_repo, "symbolic-ref", "HEAD")
+    status = git(git_repo, "status", "--porcelain")
+
+    recipe = re.search(
+        r"^ *```sh\n(.*?)^ *```$",
+        historical_validation_section(),
+        re.DOTALL | re.MULTILINE,
+    )
+    assert recipe is not None
+    result = subprocess.run(
+        ["sh", "-eu", "-c", recipe[1]],
+        cwd=git_repo,
+        env=os.environ
+        | {
+            "BASE_REF": "review-base",
+            "OFFENDING_REF": "HEAD~2",
+            "CORRECTED_REF": "HEAD~1",
+            "REVIEW_PATH": source.name,
+        },
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("-builders available\n") == 2
+    assert re.findall(r"^\+(?!\+)(.*)$", result.stdout, re.MULTILINE) == [
+        "hand-rolled setup",
+        "shared builder setup",
+    ]
+    assert "out-of-scope.txt" not in result.stdout
+    assert git(git_repo, "rev-parse", "HEAD") == head
+    assert git(git_repo, "symbolic-ref", "HEAD") == branch
+    assert git(git_repo, "status", "--porcelain") == status
+    assert source.read_text() == "unsaved setup\n"
+
+
 @pytest.mark.parametrize("source", ["docs/manual.md", "skill"])
 def test_documented_scoped_workflow_runs_with_pinned_metadata(
     git_repo: Path, monkeypatch: pytest.MonkeyPatch, source: str

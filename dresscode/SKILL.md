@@ -105,6 +105,64 @@ bounded evidence; use commands you understand and keep them read-only.
 Retire obsolete or automated rules with
 `dresscode retire <id> --reason "<why>"`.
 
+### Validate a rule against history
+
+Historical validation is optional. You can add the rule without it; report the
+rule as **unvalidated** unless both historical controls pass. For validation,
+the rule author coordinates the reviews; the calling workflow arranges fresh
+reviewers. The CLI does not validate rules or verify reviewer independence.
+
+1. Find real commits containing the target mistake and its correction. Choose
+   one baseline from before the offending change. From the repository root, set
+   `BASE_REF`, `OFFENDING_REF` and `CORRECTED_REF` to those refs and `REVIEW_PATH`
+   to a relevant path (add other paths after `--` as needed). Stop if a ref
+   cannot be resolved. Keep the full commit IDs for both reviews and the report.
+
+   ```sh
+   BASE=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}")
+   OFFENDING=$(git rev-parse --verify --end-of-options "${OFFENDING_REF}^{commit}")
+   CORRECTED=$(git rev-parse --verify --end-of-options "${CORRECTED_REF}^{commit}")
+   git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$OFFENDING" -- "$REVIEW_PATH"
+   git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$CORRECTED" -- "$REVIEW_PATH"
+   ```
+
+   Inspect both patches and read surrounding source from the pinned commits
+   (for example, `git show <sha>:<path>`). If the offending patch is empty or
+   hides the mistake, choose and pin a suitable earlier baseline for **both**
+   patches and make sure the path scope includes the mistake. Checking out a
+   commit alone is not a test. Do not change the checkout or DressCode
+   configuration. Do not invoke the DressCode CLI during validation.
+2. Use two fresh reviewers, one per case. Give each only the visible question,
+   applicability criteria, its scoped patch and relevant source or context
+   evidence you have inspected for that pinned version. Do not run historical
+   project commands. Use a neutral case name and prompt: “Answer the question
+   with yes, no or not applicable. Cite evidence from the supplied materials.”
+   Withhold the case outcome label, commit messages, authoring transcript, the
+   other review, sealed configuration, expected answers and reveals.
+3. Record both verdicts and their evidence unchanged in the validation report,
+   not in DressCode review state. Then compare the verdicts with the expected
+   outcomes for the same rule version and pinned patches. Both controls must pass:
+   - **Offending case:** The answer must disagree with the rule's expectation,
+     and the evidence must identify the target mistake, not a different one.
+   - **Corrected case:** The answer must match the rule's expectation with
+     evidence that the correction works, or be not applicable with evidence that
+     the correction removed what the rule checks (for example, by reverting the
+     offending addition).
+
+   Missing verdicts or evidence do not count. Do not rewrite verdicts to match
+   the expectation. If you revise the question, expectation, reveal or context,
+   rerun both cases with a fresh reviewer for each.
+4. Report the rule version or full definition, the three pinned commit IDs,
+   scope paths, how reviewers were kept separate, each verdict with its evidence,
+   and any blockers. Distinguish a passing pair from a failed or blocked attempt.
+   One pair does not prove general detection accuracy, and tests of the exported
+   skill and Git recipe do not validate a rule.
+
+If you cannot find or access a usable historical pair and baseline, or cannot
+supply enough neutral evidence or fresh reviewers, stop validation. Report what
+is missing and ask the user for suitable refs or how to proceed. Leave the rule
+unvalidated; do not substitute invented cases or self-review.
+
 ## Review an exact commit
 
 Use `diff REF` or `diff --base REF` for an exact commit, including unrelated

@@ -145,6 +145,12 @@ dresscode retire test-factory --reason "now an ast-grep rule"
 
 `add <id>` requires `--question` and `--expects true|false`. Optional flags are `--reveal`, `--context`, `--layer repo|private|global` (default `repo`) and `--json`. It appends a definition without dropping comments or unrelated TOML settings. With `.dresscode/`, it uses the last existing TOML file in filename order, or `rules.toml` if the directory is empty. Otherwise it writes `.dresscode.toml`. Global and private destinations are the files in the configuration table above. Layer precedence still applies to repeated IDs.
 
+Historical validation is optional. You can add a rule and report it as
+**unvalidated**. The bundled [historical validation procedure](../dresscode/SKILL.md#validate-a-rule-against-history)
+(also printed by `dresscode --skill`) uses two independent reviews of pinned Git
+patches. Record their verdicts in a separate validation report, not in DressCode's
+review state. `dresscode add` does not run or record this validation.
+
 `list` emits only enabled, non-retired entries as `id` and `question`, plus context evidence when configured, in both text and JSON. It never exposes `expects` or `reveal` and does not increment counters. An empty list is successful; `--json` includes `entries: []` alongside scope metadata. Reading an empty store creates no state files.
 
 `retire <id> [--reason <text>]` removes an entry from future listings for this repository, across branches and linked worktrees. The reason is optional and defaults to empty. Retirement preserves the entry snapshot, reason and timestamp in `$XDG_STATE_HOME/dresscode/entries.sqlite3` (default state home: `~/.local/state`). Existing counters are kept, and configuration files are not modified. Unknown or already-retired IDs exit `2`.
