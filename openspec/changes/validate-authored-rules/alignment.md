@@ -7,7 +7,7 @@
 - **[Optional validation](specs/rule-authoring/spec.md#requirement-validation-is-optional)**:
   add a rule without reviewing historical cases and report it as unvalidated.
   - Was: the skill explained how to write and add a question without offering a validation procedure.
-  - To call the rule **validated**, reviewers must identify the target mistake and accept the correction. `dresscode check` is not required.
+  - To call the rule **validated**, reviewers must identify the target mistake and accept the correction.
 
 - **[Pinned historical scope](specs/rule-authoring/spec.md#requirement-reproducible-historical-cases)** *(new)*:
   compare both historical versions with one baseline from before the offending change.
@@ -25,13 +25,11 @@
   - Neither reviewer is told which version they received or sees the expected results, the other review, the authoring transcript or the rule’s sealed fields.
   - The coordinator records each verdict unchanged, then compares it with the expected result.
 
-- **[Isolate answers recorded with DressCode](specs/rule-authoring/spec.md#requirement-isolated-validation-environment)** *(new)*:
-  a blind review can use the pinned patches and source directly, without worktrees or changes to DressCode state.
-  - If using `dresscode answer` to record test verdicts, use disposable checkouts and set `XDG_CONFIG_HOME` and `XDG_STATE_HOME` to separate temporary directories for each case. Worktrees alone do not isolate DressCode data.
-  - Enable only the candidate rule in that setup. Inspect any context commands before execution, including implicitly trusted commands.
+- **[Read-only validation](specs/rule-authoring/spec.md#requirement-read-only-historical-validation)** *(new)*:
+  read the pinned patches and source directly. No checkouts or DressCode commands. Verdicts go only in the validation report; branch review history stays untouched.
 
 - **[Revised candidates](specs/rule-authoring/spec.md#scenario-a-candidate-is-revised-after-a-failed-control)** *(new, agent decision)*:
-  rerun both controls with new reviewers after changing the candidate. If recording with DressCode, use clean case state.
+  rerun both controls with new reviewers after changing the candidate.
   - Do not rewrite a verdict merely to match its revealed expectation.
 
 ### 3. Report proof or escalate
@@ -53,5 +51,5 @@
   - Installed skill copies are not edited automatically.
 
 - **[Test limits](design.md#test-the-instructions-without-faking-behavioral-proof)**:
-  deterministic tests exercise pinned Git scopes and the optional isolated `dresscode answer` recipe using clearly scripted verdicts.
+  automated tests cover the pinned Git comparisons and the exported instructions.
   - Those tests do not replace the blind historical reviews needed to call a rule validated.
