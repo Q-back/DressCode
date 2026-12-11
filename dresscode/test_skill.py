@@ -493,8 +493,9 @@ def test_historical_validation_export_requires_blind_report_only_controls() -> N
     assert "ask the user for suitable refs or how to proceed" in guidance
 
 
+@pytest.mark.parametrize("valid_ref", [True, False], ids=["valid-ref", "missing-ref"])
 def test_historical_validation_recipe_compares_commits_without_moving_head(
-    git_repo: Path,
+    git_repo: Path, valid_ref: bool
 ) -> None:
     # This exercises Git mechanics, not a reviewer's ability to detect a mistake.
     source = git_repo / "test-setup.txt"
@@ -520,12 +521,12 @@ def test_historical_validation_recipe_compares_commits_without_moving_head(
     )
     assert recipe is not None
     result = subprocess.run(
-        ["sh", "-eu", "-c", recipe[1]],
+        ["sh", "-c", recipe[1]],
         cwd=git_repo,
         env=os.environ
         | {
             "BASE_REF": "review-base",
-            "OFFENDING_REF": "HEAD~2",
+            "OFFENDING_REF": "HEAD~2" if valid_ref else "missing-offending-ref",
             "CORRECTED_REF": "HEAD~1",
             "REVIEW_PATH": source.name,
         },
@@ -535,13 +536,17 @@ def test_historical_validation_recipe_compares_commits_without_moving_head(
         timeout=10,
     )
 
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.count("-builders available\n") == 2
-    assert re.findall(r"^\+(?!\+)(.*)$", result.stdout, re.MULTILINE) == [
-        "hand-rolled setup",
-        "shared builder setup",
-    ]
-    assert "out-of-scope.txt" not in result.stdout
+    if valid_ref:
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.count("-builders available\n") == 2
+        assert re.findall(r"^\+(?!\+)(.*)$", result.stdout, re.MULTILINE) == [
+            "hand-rolled setup",
+            "shared builder setup",
+        ]
+        assert "out-of-scope.txt" not in result.stdout
+    else:
+        assert result.returncode != 0
+        assert result.stdout == ""
     assert git(git_repo, "rev-parse", "HEAD") == head
     assert git(git_repo, "symbolic-ref", "HEAD") == branch
     assert git(git_repo, "status", "--porcelain") == status

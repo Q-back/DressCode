@@ -119,10 +119,10 @@ reviewers. The CLI does not validate rules or verify reviewer independence.
    cannot be resolved. Keep the full commit IDs for both reviews and the report.
 
    ```sh
-   BASE=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}")
-   OFFENDING=$(git rev-parse --verify --end-of-options "${OFFENDING_REF}^{commit}")
-   CORRECTED=$(git rev-parse --verify --end-of-options "${CORRECTED_REF}^{commit}")
-   git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$OFFENDING" -- "$REVIEW_PATH"
+   BASE=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}") &&
+   OFFENDING=$(git rev-parse --verify --end-of-options "${OFFENDING_REF}^{commit}") &&
+   CORRECTED=$(git rev-parse --verify --end-of-options "${CORRECTED_REF}^{commit}") &&
+   git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$OFFENDING" -- "$REVIEW_PATH" &&
    git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$CORRECTED" -- "$REVIEW_PATH"
    ```
 
