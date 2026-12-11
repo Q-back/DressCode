@@ -22,9 +22,9 @@
 ### 2. Keep reviews independent and state disposable
 
 - **[Blind case reviewers](specs/rule-authoring/spec.md#requirement-independent-blind-reviewers)** *(new)*:
-  give each case a separate fresh-context reviewer.
-  - Withhold the authoring transcript, sealed fields, expected case outcome and other review.
-  - The coordinator records the returned verdict unchanged before comparing outcomes.
+  test each version with a separate reviewer who has no prior context.
+  - Do not show reviewers how the rule was written, its sealed fields, the expected results or the other review.
+  - The coordinator records each verdict exactly as returned, then compares it with the expected result.
 
 - **[Isolated validation](specs/rule-authoring/spec.md#requirement-isolated-validation-environment)** *(new)*:
   use disposable checkouts and separate temporary config and state homes per case.
