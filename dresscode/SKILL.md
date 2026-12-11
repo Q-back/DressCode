@@ -122,7 +122,9 @@ reviewers. The CLI does not validate rules or verify reviewer independence.
    BASE=$(git rev-parse --verify --end-of-options "${BASE_REF}^{commit}") &&
    OFFENDING=$(git rev-parse --verify --end-of-options "${OFFENDING_REF}^{commit}") &&
    CORRECTED=$(git rev-parse --verify --end-of-options "${CORRECTED_REF}^{commit}") &&
+   printf '%s\n' '=== Case A ===' &&
    git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$OFFENDING" -- "$REVIEW_PATH" &&
+   printf '%s\n' '=== Case B ===' &&
    git --no-pager diff --no-ext-diff --no-textconv "$BASE" "$CORRECTED" -- "$REVIEW_PATH"
    ```
 
@@ -132,10 +134,11 @@ reviewers. The CLI does not validate rules or verify reviewer independence.
    patches and make sure the path scope includes the mistake. Checking out a
    commit alone is not a test. Do not change the checkout or DressCode
    configuration. Do not invoke the DressCode CLI during validation.
-2. Use two fresh reviewers, one per case. Give each only the visible question,
-   applicability criteria, its scoped patch and relevant source or context
-   evidence you have inspected for that pinned version. Do not run historical
-   project commands. Use a neutral case name and prompt: “Answer the question
+2. Use two fresh reviewers, one per case. Split the patches at the printed case
+   headings; do not send the combined output. Give each reviewer only the visible
+   question, applicability criteria, its scoped patch and relevant source or
+   context evidence you have inspected for that pinned version. Do not run
+   historical project commands. Use a neutral case name and prompt: “Answer
    with yes, no or not applicable. Cite evidence from the supplied materials.”
    Withhold the case outcome label, commit messages, authoring transcript, the
    other review, sealed configuration, expected answers and reveals.

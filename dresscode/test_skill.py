@@ -493,9 +493,11 @@ def test_historical_validation_export_requires_blind_report_only_controls() -> N
     assert "ask the user for suitable refs or how to proceed" in guidance
 
 
-@pytest.mark.parametrize("valid_ref", [True, False], ids=["valid-ref", "missing-ref"])
+@pytest.mark.parametrize(
+    "invalid_ref", [None, "BASE_REF", "OFFENDING_REF", "CORRECTED_REF"]
+)
 def test_historical_validation_recipe_compares_commits_without_moving_head(
-    git_repo: Path, valid_ref: bool
+    git_repo: Path, invalid_ref: str | None
 ) -> None:
     # This exercises Git mechanics, not a reviewer's ability to detect a mistake.
     source = git_repo / "test-setup.txt"
@@ -520,30 +522,36 @@ def test_historical_validation_recipe_compares_commits_without_moving_head(
         re.DOTALL | re.MULTILINE,
     )
     assert recipe is not None
+    inputs = {
+        "BASE_REF": "review-base",
+        "OFFENDING_REF": "HEAD~2",
+        "CORRECTED_REF": "HEAD~1",
+        "REVIEW_PATH": source.name,
+    }
+    if invalid_ref is not None:
+        inputs[invalid_ref] = "missing-ref"
     result = subprocess.run(
         ["sh", "-c", recipe[1]],
         cwd=git_repo,
-        env=os.environ
-        | {
-            "BASE_REF": "review-base",
-            "OFFENDING_REF": "HEAD~2" if valid_ref else "missing-offending-ref",
-            "CORRECTED_REF": "HEAD~1",
-            "REVIEW_PATH": source.name,
-        },
+        env=os.environ | inputs,
         check=False,
         capture_output=True,
         text=True,
         timeout=10,
     )
 
-    if valid_ref:
+    if invalid_ref is None:
         assert result.returncode == 0, result.stderr
-        assert result.stdout.count("-builders available\n") == 2
-        assert re.findall(r"^\+(?!\+)(.*)$", result.stdout, re.MULTILINE) == [
-            "hand-rolled setup",
-            "shared builder setup",
-        ]
-        assert "out-of-scope.txt" not in result.stdout
+        case_a, separator, case_b = result.stdout.partition("\n=== Case B ===\n")
+        assert case_a.startswith("=== Case A ===\n")
+        assert separator
+        for patch, setup in (
+            (case_a, "hand-rolled setup"),
+            (case_b, "shared builder setup"),
+        ):
+            assert "-builders available\n" in patch
+            assert re.findall(r"^\+(?!\+)(.*)$", patch, re.MULTILINE) == [setup]
+            assert "out-of-scope.txt" not in patch
     else:
         assert result.returncode != 0
         assert result.stdout == ""
