@@ -27,7 +27,7 @@
   - The coordinator records each verdict unchanged, then compares it with the expected result.
 
 - **[Isolated validation](specs/rule-authoring/spec.md#requirement-isolated-validation-environment)** *(new)*:
-  use disposable checkouts and separate temporary config and state homes per case.
+  use disposable checkouts and set `XDG_CONFIG_HOME` and `XDG_STATE_HOME` to separate temporary directories for each case.
   - Worktrees alone do not isolate DressCode data.
   - Keep the candidate active without letting unrelated rules determine the result.
   - Inspect context commands before execution, including implicitly trusted commands.
