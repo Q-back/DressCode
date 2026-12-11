@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Guide agents in writing useful DressCode review questions and proving their behavior with independent reviews of real historical changes before reporting them as validated.
+Guide agents in writing useful DressCode review questions and offer independent reviews of real historical changes as an optional way to validate a rule.
 
 ## ADDED Requirements
 
@@ -14,11 +14,19 @@ The exported DressCode skill SHALL instruct agents to write one concrete yes/no 
 
 - **WHEN** an agent uses the exported skill to turn a recurring mistake into a rule
 - **THEN** the guidance covers the question, applicability, expected answer, corrective reveal and destination layer
-- **AND** it requires validation before the agent calls the rule validated
+
+### Requirement: Validation is optional
+
+The skill SHALL let agents add rules without historical validation. A rule added without successful validation SHALL be reported as unvalidated. Reviewers MAY judge the pinned patches directly; the workflow SHALL NOT require `dresscode answer`, `dresscode check`, or a change to DressCode configuration or state to validate a rule.
+
+#### Scenario: A rule is added without validation
+
+- **WHEN** historical validation is skipped
+- **THEN** the agent can add the rule and reports it as unvalidated
 
 ### Requirement: Reproducible historical cases
 
-The skill SHALL require historical offending and corrected versions and one pinned baseline from before the offending change. It SHALL require full commit IDs, actual scoped patches and enough surrounding code to judge the rule. The offending patch SHALL expose the target mistake; checking out a commit without a relevant comparison SHALL NOT count as validation.
+When validating a rule, the skill SHALL require historical offending and corrected versions and one pinned baseline from before the offending change. It SHALL require full commit IDs, actual scoped patches and enough surrounding code to judge the rule. The offending patch SHALL expose the target mistake; checking out a commit without a relevant comparison SHALL NOT count as validation.
 
 #### Scenario: A default comparison hides the mistake
 
@@ -28,7 +36,7 @@ The skill SHALL require historical offending and corrected versions and one pinn
 
 ### Requirement: Independent blind reviewers
 
-The skill SHALL require a separate fresh-context reviewer for each case. Reviewers SHALL receive neutral case instructions, the listed question, scoped patch and relevant code or approved context evidence, but not the authoring transcript, expected answer, reveal, case outcome label or the other review. The calling workflow SHALL arrange independence rather than claim the CLI verifies it.
+The skill SHALL require a separate fresh-context reviewer for each case. Reviewers SHALL receive neutral case instructions, the visible question and applicability criteria, the scoped patch and relevant code or approved context evidence, but not the authoring transcript, expected answer, reveal, case outcome label or the other review. The calling workflow SHALL arrange independence rather than claim the CLI verifies it.
 
 #### Scenario: Reviewing the historical pair
 
@@ -38,28 +46,28 @@ The skill SHALL require a separate fresh-context reviewer for each case. Reviewe
 
 ### Requirement: Isolated validation environment
 
-The skill SHALL require disposable checkouts and separate temporary DressCode config and state homes for each case. The same candidate rule SHALL be active in both, and unrelated rules SHALL NOT determine validation. Context commands SHALL be inspected before execution, including commands in implicitly trusted layers. Validation SHALL preserve the user's checkout, configuration and review state.
+Validation SHALL preserve the user's checkout, configuration and review state. When using `dresscode answer` to record test verdicts, the skill SHALL require disposable checkouts and separate temporary `XDG_CONFIG_HOME` and `XDG_STATE_HOME` directories for each case. Only the candidate rule SHALL be active in both cases. Context commands SHALL be inspected before execution, including commands in implicitly trusted layers.
 
 #### Scenario: Linked worktrees share repository identity
 
-- **WHEN** the two cases use linked worktrees of one repository
+- **WHEN** test answers are recorded with DressCode in linked worktrees of one repository
 - **THEN** the workflow also isolates their DressCode config and state rather than relying on worktree separation alone
 - **AND** recording validation answers does not change the user's normal counters, retirements, trust or review answers
 
 #### Scenario: Historical configuration carries other rules
 
-- **WHEN** a case contains repository-local DressCode rules
+- **WHEN** a case uses DressCode to record test answers and contains repository-local DressCode rules
 - **THEN** the workflow ensures that the candidate is active and unrelated rules do not determine its result
 - **AND** it does not execute historical context commands without inspection
 
 ### Requirement: Both behavioral controls are required
 
-The skill SHALL permit a rule to be reported as validated only when the offending case produces a current violating verdict identifying the target mistake and the corrected case produces a current satisfied verdict with evidence of the correction. The workflow SHALL compare the recorded judgments with the expected outcomes; running commands alone SHALL NOT establish detection.
+To report a rule as validated, the workflow SHALL compare the unchanged verdicts against the expected outcomes for the same rule version and the two pinned diffs. The offending verdict SHALL identify the target violation. The corrected verdict SHALL accept the correction or show that it removed the rule's applicability.
 
 #### Scenario: Both cases behave as intended
 
 - **WHEN** the offending case identifies the target violation and the corrected case accepts the correction
-- **THEN** both validation checks pass even though the offending case deliberately fails the DressCode gate
+- **THEN** the rule can be reported as validated without running `dresscode check`
 
 #### Scenario: A technical failure resembles detection
 
@@ -74,12 +82,12 @@ The skill SHALL permit a rule to be reported as validated only when the offendin
 #### Scenario: A candidate is revised after a failed control
 
 - **WHEN** the agent changes the question, expectation, reveal or context after inspecting a validation result
-- **THEN** it validates the revised candidate on both cases using new reviewer contexts and clean case state
+- **THEN** it validates the revised candidate on both cases using new reviewer contexts and, if recording with DressCode, clean case state
 - **AND** it does not rewrite an earlier verdict merely to match the revealed expectation
 
 ### Requirement: Escalation instead of invented cases
 
-The skill SHALL require the agent to stop validation and ask the user when it cannot identify or access a usable historical pair and baseline. It SHALL report what is missing and leave the rule unvalidated. It SHALL NOT silently create a synthetic substitute, reuse the author's context as an independent review or claim success when a required reviewer is unavailable.
+If validation is attempted, the skill SHALL require the agent to stop validation and ask the user when it cannot identify or access a usable historical pair and baseline. It SHALL report what is missing and leave the rule unvalidated. It SHALL NOT silently create a synthetic substitute, reuse the author's context as an independent review or claim success when a required reviewer is unavailable.
 
 #### Scenario: No usable historical pair exists
 
@@ -94,7 +102,7 @@ The skill SHALL require the agent to stop validation and ask the user when it ca
 
 ### Requirement: Auditable validation report
 
-The skill SHALL require a report naming the rule version or complete definition, pinned baseline and case commits, reviewer separation, per-case verdicts and evidence, command results, and remaining blockers. It SHALL distinguish both controls passing from a failed or blocked attempt and from deterministic tests of CLI mechanics.
+The skill SHALL require a report naming the rule version or complete definition, pinned baseline and case commits, reviewer separation, per-case verdicts and evidence, DressCode recording results if used, and remaining blockers. It SHALL distinguish both controls passing from a failed or blocked attempt and from deterministic tests of CLI mechanics.
 
 #### Scenario: Report a completed validation
 
