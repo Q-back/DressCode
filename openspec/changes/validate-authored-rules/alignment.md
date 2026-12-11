@@ -13,7 +13,7 @@
 - **[Pinned historical scope](specs/rule-authoring/spec.md#requirement-reproducible-historical-cases)** *(new)*:
   compare both historical versions with one baseline from before the offending change.
   - Record full commit IDs and inspect the actual patches.
-  - Checking out a pre-fix commit with an empty review diff is not a test.
+  - The offending change must appear in the review diff. An empty diff gives the rule nothing to detect.
 
 - **[Fix removes the code being checked](design.md#compare-two-historical-versions-against-one-baseline)** *(new, agent decision)*:
   a “not applicable” verdict counts as a pass only if evidence shows that the fix removed what the rule checks—for example, by reverting the offending code.
